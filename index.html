@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="MedScan AI — Advanced clinical medicine scanner for high-precision identification and safety information.">
+    <meta name="theme-color" content="#f7f9fb">
+    <title>MedScan AI — Smart Clinical Scanner</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏥</text></svg>">
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Tesseract.js v5 -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+    <!-- ═══════════════════════════════════════ -->
+    <!-- STATUS OVERLAY -->
+    <!-- ═══════════════════════════════════════ -->
+    <div id="status-overlay" class="hidden" style="position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(255,255,255,0.9); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:10000; backdrop-filter:blur(8px);">
+        <div class="status-loader shimmer" style="width:200px; height:8px; border-radius:4px; margin-bottom:12px; background:#e0e3e5;"></div>
+        <div id="status-text-msg" style="color:var(--primary); font-weight:600;">Analyzing...</div>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- LOGIN VIEW -->
+    <!-- ═══════════════════════════════════════ -->
+    <div id="login-view" class="view-panel hidden">
+        <div class="app-container">
+            <header class="header">
+                <h1>MedScan AI</h1>
+                <p>Secure Clinical Access Portal</p>
+            </header>
+            
+            <div class="clinical-card login-card">
+                <div class="section-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;"><path d="M12 15V17M12 7V13M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z"/></svg>
+                    <span>Clinician Sign In</span>
+                </div>
+                <div class="login-form">
+                    <div class="input-group">
+                        <label for="login-id">Medical ID</label>
+                        <input type="text" id="login-id" placeholder="e.g. MS-1234" class="search-input">
+                    </div>
+                    <div class="input-group" style="margin-top: 16px;">
+                        <label for="login-pass">Access Password</label>
+                        <input type="password" id="login-pass" placeholder="••••••••" class="search-input">
+                    </div>
+                    <button id="login-submit-btn" class="scan-hero" style="width:100%; margin-top:24px; border:none; padding:16px;">
+                        Sign In to Dashboard
+                    </button>
+                    <p id="login-error-msg" class="hidden" style="color:var(--error); font-size:0.85rem; margin-top:12px; text-align:center;"></p>
+                </div>
+            </div>
+            
+            <div style="text-align:center; padding:20px; color:var(--on-surface-variant); font-size:0.8rem;">
+                <p>© 2026 DeepMind AI Coding. All rights reserved.</p>
+                <p>HIPAA Compliant Environment</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- MAIN APP CONTENT -->
+    <!-- ═══════════════════════════════════════ -->
+    <div id="main-app-content" class="hidden">
+        <div class="app-container">
+            <!-- HEADER -->
+            <header class="header">
+                <h1>MedScan AI</h1>
+                <p>Advanced Clinical Intelligence</p>
+            </header>
+
+            <!-- HOME VIEW -->
+            <div id="home-view" class="view-panel">
+                <section class="scan-hero" id="hero-scan-trigger">
+                    <div class="scan-hero-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    </div>
+                    <h2>Scan Medicine</h2>
+                    <p>High-precision OCR Drug Identification</p>
+                    <input type="file" id="file-input" accept="image/*" hidden>
+                </section>
+
+                <section class="clinical-card">
+                    <div class="section-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        Manual Search
+                    </div>
+                    <div class="search-input-wrapper">
+                        <input type="text" class="search-input" id="medicine-text-input" placeholder="Search drug database..." autocomplete="off">
+                        <div class="autocomplete-list" id="autocomplete-list"></div>
+                    </div>
+                </section>
+
+                <section class="clinical-card hidden" id="image-preview-container">
+                    <div class="section-title">Scan Preview</div>
+                    <img id="preview-img" style="width:100%; border-radius:12px; margin-bottom:16px;" alt="Scan preview">
+                    <div style="display:flex; gap:12px;">
+                        <button class="scan-hero" id="confirm-scan-btn" style="padding:16px; flex:1; margin-bottom:0;">Analyze</button>
+                        <button id="cancel-preview-btn" style="padding:16px; border-radius:12px; border:1px solid var(--surface-highest); background:none; flex:1;">Cancel</button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- HISTORY VIEW -->
+            <div id="history-view" class="view-panel hidden">
+                <div class="section-title">Scan History</div>
+                <div id="history-list-container">
+                    <p style="color:var(--on-surface-variant); padding:40px 20px; text-align:center;">No history yet. Start scanning to see results.</p>
+                </div>
+            </div>
+
+            <!-- SAFETY VIEW -->
+            <div id="safety-view" class="view-panel hidden">
+                <div class="section-title">Clinical Safety</div>
+                <div class="clinical-card">
+                    <h3 style="margin-bottom:12px;">Standard Precautions</h3>
+                    <ul style="padding-left:20px; color:var(--on-surface-variant); font-size:0.9rem;">
+                        <li style="margin-bottom:8px;">Verify expiration date before use.</li>
+                        <li style="margin-bottom:8px;">Keep out of reach of children.</li>
+                        <li style="margin-bottom:8px;">Store in a cool, dry place.</li>
+                        <li style="margin-bottom:8px;">Complete full antibiotic courses.</li>
+                    </ul>
+                </div>
+                <div class="clinical-card" style="border-left:4px solid var(--warning);">
+                    <h3 style="color:var(--tertiary);">Emergency Support</h3>
+                    <div style="font-size:1.5rem; font-weight:700;">1-800-222-1222</div>
+                    <p>Poison Control Hotline (24/7)</p>
+                </div>
+            </div>
+
+            <!-- PROFILE VIEW -->
+            <div id="profile-view" class="view-panel hidden">
+                <div class="clinical-card" style="text-align:center; padding:40px 20px;">
+                    <div class="skeleton-circle" style="margin: 0 auto 20px; display:flex; align-items:center; justify-content:center; background:var(--surface-low);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:30px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    </div>
+                    <h2 id="profile-user-name">Loading...</h2>
+                    <p id="profile-user-role" style="color:var(--on-surface-variant); font-size:0.9rem; margin-bottom:24px;">Clinician</p>
+                    <button id="logout-trigger-btn" style="background:none; border:1px solid var(--error); padding:10px 24px; border-radius:var(--radius-md); color:var(--error); cursor:pointer; font-weight:600;">Sign Out</button>
+                </div>
+                <div class="clinical-card" style="display:grid; grid-template-columns:1fr 1fr; text-align:center;">
+                    <div>
+                        <h3 id="stat-scans-count" style="font-size:2rem; color:var(--primary);">0</h3>
+                        <p style="font-size:0.7rem; text-transform:uppercase;">Scans</p>
+                    </div>
+                    <div>
+                        <h3 style="font-size:2rem; color:var(--secondary);">v2.3</h3>
+                        <p style="font-size:0.7rem; text-transform:uppercase;">Version</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RESULTS VIEW -->
+            <section id="results-section" class="hidden view-panel">
+                <div id="results-skeleton">
+                    <div class="clinical-card">
+                        <div class="result-header">
+                            <div class="skeleton skeleton-circle"></div>
+                            <div class="medicine-label">
+                                <div class="skeleton skeleton-text med"></div>
+                                <div class="skeleton skeleton-text short"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="results-content" class="hidden">
+                    <div class="clinical-card">
+                        <div class="result-header">
+                            <div class="confidence-circle" id="confidence-val">0%</div>
+                            <div class="medicine-label">
+                                <h2 id="medicine-name-display">Medicine</h2>
+                                <span id="match-details">Analyzing...</span>
+                            </div>
+                        </div>
+                        <div id="uses-tags" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                    </div>
+                    <div class="clinical-card">
+                        <div class="section-title">Clinical Details</div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                            <div>
+                                <label style="font-size:0.7rem; color:var(--on-surface-variant); text-transform:uppercase;">Drug Class</label>
+                                <div id="drug-class-field" style="font-weight:600;">—</div>
+                            </div>
+                            <div>
+                                <label style="font-size:0.7rem; color:var(--on-surface-variant); text-transform:uppercase;">Dosage</label>
+                                <div id="dosage-field" style="font-weight:600;">—</div>
+                            </div>
+                        </div>
+                        <div style="margin-top:16px;">
+                            <label style="font-size:0.7rem; color:var(--on-surface-variant); text-transform:uppercase;">Composition</label>
+                            <div id="composition-field" style="font-weight:600;">—</div>
+                        </div>
+                    </div>
+                    <div class="clinical-card" style="border-left:4px solid var(--error);">
+                        <div class="section-title" style="color:var(--error);">Critical Warnings</div>
+                        <div id="warnings-container"></div>
+                    </div>
+                    <button id="back-to-home" style="width:100%; padding:16px; border-radius:12px; background:var(--surface-highest); border:none; color:var(--on-surface); font-weight:600; cursor:pointer; margin-bottom:40px;">Back to Dashboard</button>
+                </div>
+            </section>
+        </div>
+
+        <nav class="bottom-nav">
+            <a href="#" class="nav-item active" data-tab="home">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>Home</span>
+            </a>
+            <a href="#" class="nav-item" data-tab="history">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20v-8m0 0V4m0 8h8m-8 0H4"/></svg>
+                <span>History</span>
+            </a>
+            <a href="#" class="nav-item" data-tab="safety">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>Safety</span>
+            </a>
+            <a href="#" class="nav-item" data-tab="profile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>Profile</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- MAIN MODULE -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
