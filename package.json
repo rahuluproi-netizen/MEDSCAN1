@@ -1,13 +1,14 @@
 {
-  "name": "medscan-ai",
-  "version": "2.0.0",
-  "description": "Smart Medicine Scanner with Clinical Clarity UI",
-  "main": "index.html",
+  "name": "medscan-ai-workspace",
+  "version": "1.0.0",
+  "description": "Enterprise Workspace for MedScan AI",
   "scripts": {
-    "start": "npx http-server ./ -p 8080 -o",
-    "dev": "npx http-server ./ -p 8080"
+    "frontend": "npx http-server ./frontend -p 8080",
+    "backend": "cd backend && npm start",
+    "dev": "concurrently \"npm run frontend\" \"npm run backend\"",
+    "install-all": "cd backend && npm install"
   },
-  "dependencies": {
-    "http-server": "^14.1.1"
+  "devDependencies": {
+    "concurrently": "^8.2.1"
   }
 }
